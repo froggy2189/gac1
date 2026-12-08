@@ -428,6 +428,8 @@ def task_detail(request, project_id, task_id):
                 old_progress = task.progress
                 task.status = progress_form.cleaned_data['status']
                 task.progress = progress_form.cleaned_data['progress']
+                if task.status == 'To Do' and task.progress > 0:
+                    task.status = 'In Progress'
                 if task.status == 'Completed':
                     task.progress = 100
                 task.save()

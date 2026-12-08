@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import check_password
@@ -147,6 +149,10 @@ class CreateTaskForm(forms.ModelForm):
         return due_date
 
 
+class DecimalRangeInput(forms.NumberInput):
+    input_type = 'range'
+
+
 class UpdateProgressForm(forms.Form):
     status = forms.ChoiceField(choices=Task.STATUS_CHOICES)
     progress = forms.IntegerField(min_value=0, max_value=100)
@@ -161,10 +167,30 @@ class UpdateProgressForm(forms.Form):
 
 
 class RecordContributionForm(forms.ModelForm):
+    hours_spent = forms.DecimalField(
+        min_value=Decimal('0.25'),
+        max_value=Decimal('12'),
+        max_digits=5,
+        decimal_places=2,
+        initial=Decimal('1'),
+        widget=DecimalRangeInput(attrs={
+            'min': '0.25',
+            'max': '12',
+            'step': '0.25',
+        }),
+    )
+
     class Meta:
         model = Contribution
         fields = ['description', 'hours_spent']
         widgets = {
             'description': forms.Textarea(attrs={'placeholder': 'What did you work on?', 'rows': 3}),
-            'hours_spent': forms.NumberInput(attrs={'placeholder': 'e.g. 2.5', 'step': '0.25', 'min': '0'}),
         }
+
+    def clean_hours_spent(self):
+        hours = self.cleaned_data.get('hours_spent')
+        if hours is None or hours <= 0:
+            raise forms.ValidationError('Choose a value greater than 0 hours.')
+        if hours % Decimal('0.25'):
+            raise forms.ValidationError('Choose hours in 15-minute increments.')
+        return hours

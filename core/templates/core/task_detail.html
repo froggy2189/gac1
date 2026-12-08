@@ -29,6 +29,10 @@
   .progress-slider-row input[type=range] { flex: 1; }
   .progress-value { font-size: 13px; font-weight: 700; width: 40px; text-align: right; }
   .quick-status-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .hours-label-row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .hours-readout { color:var(--blue); font-size:13px; font-weight:700; }
+  .hours-input-row input[type=range] { display:block; width:100%; padding:0; border:0; background:transparent; accent-color:var(--blue); cursor:pointer; }
+  .hours-range-scale { display:flex; justify-content:space-between; color:var(--ink-soft); font-size:11px; }
   @media(max-width:850px){.detail-grid{grid-template-columns:1fr}.detail-head{flex-direction:column;gap:12px}}
 </style>
 {% endblock %}
@@ -78,16 +82,16 @@
               <div class="field">
                 <label for="{{ progress_form.progress.id_for_label }}">Progress: <span class="progress-value" id="progress-readout">{{ task.progress }}%</span></label>
                 <div class="progress-slider-row">
-                  <input type="range" id="progress-slider" min="0" max="100" value="{{ task.progress }}" oninput="document.getElementById('progress-readout').textContent = this.value + '%'; document.getElementById('id_progress').value = this.value;">
+                  <input type="range" id="progress-slider" min="0" max="100" value="{{ task.progress }}" oninput="document.getElementById('progress-readout').textContent = this.value + '%'; document.getElementById('id_progress').value = this.value; if (Number(this.value) > 0 && document.getElementById('id_status').value === 'To Do') document.getElementById('id_status').value = 'In Progress';">
                 </div>
                 {{ progress_form.progress }}
+                <small class="page-subtitle">Progress above 0% automatically moves this task to In Progress when saved.</small>
               </div>
               <div class="field">
                 <label for="{{ progress_form.note.id_for_label }}">Progress note (optional)</label>
                 {{ progress_form.note }}
               </div>
               <div class="quick-status-actions">
-                {% if task.status != 'In Progress' %}<button type="submit" class="btn btn-outline" name="quick_status" value="In Progress">Move to In Progress</button>{% endif %}
                 {% if task.status != 'Completed' %}<button type="submit" class="btn btn-primary" name="quick_status" value="Completed">Mark Done</button>{% endif %}
                 <button type="submit" class="btn btn-primary" name="update_progress_submit" value="1">Save Progress</button>
               </div>
@@ -97,17 +101,26 @@
           <div class="card panel">
             <h2>Record Contribution</h2>
             {% if contribution_form.errors %}
-              <div class="alert alert-error" style="display:block;">Please fill in a description.</div>
+              <div class="alert alert-error" style="display:block;">Please correct the contribution details.</div>
             {% endif %}
             <form method="post">
               {% csrf_token %}
               <div class="field">
                 <label for="{{ contribution_form.description.id_for_label }}">What did you work on?</label>
                 {{ contribution_form.description }}
+                {% for error in contribution_form.description.errors %}<div class="field-error" style="display:block;">{{ error }}</div>{% endfor %}
               </div>
               <div class="field">
-                <label for="{{ contribution_form.hours_spent.id_for_label }}">Hours Spent (optional)</label>
-                {{ contribution_form.hours_spent }}
+                <div class="hours-label-row">
+                  <label for="{{ contribution_form.hours_spent.id_for_label }}">Hours Spent</label>
+                  <output id="hours-spent-readout" class="hours-readout">1 hour</output>
+                </div>
+                <div class="hours-input-row">
+                  {{ contribution_form.hours_spent }}
+                  <div class="hours-range-scale"><span>15 minutes</span><span>12 hours</span></div>
+                </div>
+                <small class="page-subtitle">Drag the slider to set time in 15-minute steps.</small>
+                {% for error in contribution_form.hours_spent.errors %}<div class="field-error" style="display:block;">{{ error }}</div>{% endfor %}
               </div>
               <button type="submit" class="btn btn-primary" name="record_contribution_submit" value="1">Log Contribution</button>
             </form>
@@ -167,5 +180,18 @@
 <script>
   document.getElementById('icon-back').innerHTML = Icons.arrowLeft();
   document.getElementById('id_progress').style.display = 'none';
+  const hoursSlider = document.getElementById('id_hours_spent');
+  const hoursReadout = document.getElementById('hours-spent-readout');
+  const updateHoursReadout = () => {
+    const totalMinutes = Math.round(Number(hoursSlider.value) * 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    const parts = [];
+    if (hours) parts.push(`${hours} ${hours === 1 ? 'hour' : 'hours'}`);
+    if (minutes) parts.push(`${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`);
+    hoursReadout.textContent = parts.join(' ') || '0 minutes';
+  };
+  hoursSlider.addEventListener('input', updateHoursReadout);
+  updateHoursReadout();
 </script>
 {% endblock %}
