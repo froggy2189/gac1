@@ -110,7 +110,7 @@
           <h2><a href="{% url 'deadlines' %}" style="color:inherit;">Upcoming Deadlines <span style="float:right;color:var(--blue);font-size:11px;font-weight:500;">View all</span></a></h2>
           {% for task in upcoming_deadlines %}
             <div class="list-row">
-              <span><a href="{% url 'task_detail' task.project_id task.id %}" style="color:inherit;">{{ task.title }}</a>{% if task.risk_label %} <span class="badge badge-high" title="Estimated from current progress and due date">At Risk</span>{% endif %}</span>
+              <span><a href="{% url 'task_detail' task.project_id task.id %}" style="color:inherit;">{{ task.title }}</a>{% if task.risk_label %} <span class="badge badge-high" title="{{ task.risk_reason }}">At Risk</span><small class="risk-explanation">{{ task.risk_reason }}</small>{% endif %}</span>
               <span class="meta">{{ task.due_date|date:"M j" }}</span>
             </div>
           {% empty %}

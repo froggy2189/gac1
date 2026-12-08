@@ -136,6 +136,7 @@ button { font-family: inherit; }
 .badge-in-progress { background: var(--yellow-light); color: var(--yellow); }
 .badge-to-do { background:var(--border); color:var(--ink-soft); }
 .badge-high { background: var(--red-light); color: var(--red); }
+.risk-explanation { display: block; flex-basis: 100%; color: var(--red); font-size: 11px; line-height: 1.4; margin-top: 4px; }
 .badge-medium { background: var(--yellow-light); color: var(--yellow); }
 .badge-low { background: var(--border); color: var(--ink-soft); }
 

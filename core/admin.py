@@ -1,7 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import ActivityLog, Contribution, EmailVerificationToken, Project, ProjectMember, Task, User
+from .models import (
+    ActivityLog, Contribution, EmailVerificationToken, Project, ProjectMember,
+    Task, TaskProgressSnapshot, User,
+)
 
 
 class UserAdmin(BaseUserAdmin):
@@ -27,6 +30,7 @@ admin.site.register(User, UserAdmin)
 admin.site.register(Project)
 admin.site.register(ProjectMember)
 admin.site.register(Task)
+admin.site.register(TaskProgressSnapshot)
 admin.site.register(Contribution)
 admin.site.register(ActivityLog)
 admin.site.register(EmailVerificationToken)

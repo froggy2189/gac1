@@ -3,8 +3,9 @@
 
 {% block extra_css %}
 <style>
-  .page-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
-  .page-head .actions { display: flex; gap: 10px; }
+  .page-head { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 20px; }
+  .page-head .actions { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 10px; width: 100%; }
+  .page-head .actions > .btn, .page-head .actions > form > .btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; min-height: 44px; padding: 0 16px; white-space: nowrap; }
   .board-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
   .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
@@ -45,20 +46,24 @@
       <div class="page-head">
         <div>
           <h1 class="page-title">Tasks Board</h1>
-          <p class="page-subtitle" style="margin:0;">{{ project.name }} · Open a task to update its status and progress.</p>
+          <p class="page-subtitle" style="margin:0;">{{ project.name }} · Update task status and progress. Risk labels explain the estimate.</p>
         </div>
         <div class="actions">
           <a href="{% url 'projects' %}" class="btn btn-outline">&larr; Back to Projects</a>
           <a href="{% url 'project_chat' project.id %}" class="btn btn-outline">Group Chat</a>
-          <a href="{% url 'project_members' project.id %}" class="btn btn-outline">Team Members</a>
-          {% if project.status != 'Completed' %}
+          <a href="{% url 'project_members' project.id %}" class="btn btn-outline"{% if current_membership.role == 'Owner' %} title="Transfer leadership before leaving this project"{% endif %}>{% if current_membership.role == 'Owner' %}Transfer Leadership{% else %}Team Members{% endif %}</a>
+          {% if project.status != 'Completed' and current_membership.role == 'Owner' %}
           <form method="post" action="{% url 'complete_project' project.id %}" onsubmit="return confirm('Mark this project as completed?')">
             {% csrf_token %}<button class="btn btn-outline" type="submit">Mark Project Done</button>
           </form>
           {% endif %}
-          <form method="post" action="{% url 'leave_project' project.id %}" onsubmit="return confirm('Leave this project? You will lose access until you rejoin.')">
-            {% csrf_token %}<button class="btn btn-outline" type="submit">Leave Project</button>
-          </form>
+          {% if current_membership.role == 'Owner' %}
+            <span class="task-due">Transfer leadership before leaving.</span>
+          {% else %}
+            <form method="post" action="{% url 'leave_project' project.id %}" onsubmit="return confirm('Leave this project? You will lose access until you rejoin.')">
+              {% csrf_token %}<button class="btn btn-outline" type="submit">Leave Project</button>
+            </form>
+          {% endif %}
           {% if project.status == 'Completed' %}<span class="badge badge-completed">Project Completed</span>{% endif %}
           <button class="btn btn-primary" type="button" onclick="document.getElementById('create-task-modal').classList.add('open')">
             <span class="icon" id="icon-plus"></span> New Task
@@ -77,7 +82,7 @@
               <a href="{% url 'task_detail' project.id task.id %}">
                 <div class="task-title">{{ task.title }}</div>
                 <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
-                {% if task.risk_label %}<span class="badge badge-high" title="Estimated from current progress and due date">At Risk</span>{% endif %}
+                {% if task.risk_label %}<span class="badge badge-high" title="{{ task.risk_reason }}">At Risk</span><small class="risk-explanation">{{ task.risk_reason }}</small>{% endif %}
                 <div class="task-meta-row">
                   {% if task.assigned_to %}<div class="avatar" style="width:22px;height:22px;font-size:10px;">{{ task.assigned_to.initials }}</div>{% else %}<span class="task-due">Unassigned</span>{% endif %}
                   {% if task.due_date %}<span class="task-due">{{ task.due_date|date:"M j" }}</span>{% endif %}
@@ -99,7 +104,7 @@
               <a href="{% url 'task_detail' project.id task.id %}">
                 <div class="task-title">{{ task.title }}</div>
                 <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
-                {% if task.risk_label %}<span class="badge badge-high" title="Estimated from current progress and due date">At Risk</span>{% endif %}
+                {% if task.risk_label %}<span class="badge badge-high" title="{{ task.risk_reason }}">At Risk</span><small class="risk-explanation">{{ task.risk_reason }}</small>{% endif %}
                 <div class="progress-bar"><div class="progress-bar-fill" style="width:{{ task.progress }}%;"></div></div>
                 <div class="task-meta-row">
                   {% if task.assigned_to %}<div class="avatar" style="width:22px;height:22px;font-size:10px;">{{ task.assigned_to.initials }}</div>{% else %}<span class="task-due">Unassigned</span>{% endif %}

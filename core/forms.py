@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import check_password
 from django.core.validators import RegexValidator
+from django.utils import timezone
 
 from .models import User, Project, Task, Contribution
 
@@ -137,11 +138,26 @@ class CreateTaskForm(forms.ModelForm):
             self.fields['assigned_to'].queryset = User.objects.filter(projects=project)
         self.fields['assigned_to'].required = False
         self.fields['assigned_to'].empty_label = 'Unassigned'
+        self.fields['due_date'].widget.attrs['min'] = timezone.localdate().isoformat()
+
+    def clean_due_date(self):
+        due_date = self.cleaned_data.get('due_date')
+        if due_date and due_date < timezone.localdate():
+            raise forms.ValidationError('Due date cannot be in the past.')
+        return due_date
 
 
 class UpdateProgressForm(forms.Form):
     status = forms.ChoiceField(choices=Task.STATUS_CHOICES)
     progress = forms.IntegerField(min_value=0, max_value=100)
+    note = forms.CharField(
+        required=False,
+        max_length=500,
+        widget=forms.Textarea(attrs={
+            'rows': 2,
+            'placeholder': 'What changed? (optional; saved in progress history)',
+        }),
+    )
 
 
 class RecordContributionForm(forms.ModelForm):

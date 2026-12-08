@@ -20,6 +20,7 @@ urlpatterns = [
     path('projects/<int:project_id>/board/', views.task_board, name='task_board'),
     path('projects/<int:project_id>/chat/', views.project_chat, name='project_chat'),
     path('projects/<int:project_id>/leave/', views.leave_project, name='leave_project'),
+    path('projects/<int:project_id>/transfer-leadership/<int:user_id>/', views.transfer_project_leadership, name='transfer_project_leadership'),
     path('projects/<int:project_id>/complete/', views.complete_project, name='complete_project'),
     path('projects/<int:project_id>/board/<int:task_id>/', views.task_detail, name='task_detail'),
 ]

@@ -3,10 +3,13 @@ import logging
 import smtplib
 from datetime import timedelta
 
+from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 from django.core.mail import send_mail
+from django.db import transaction
 from django.db.models import Avg, Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -18,7 +21,10 @@ from .forms import (
     CreateProjectForm, CreateTaskForm, JoinProjectForm, LoginForm,
     RecordContributionForm, SignupForm, UpdateProgressForm,
 )
-from .models import ActivityLog, ChatMessage, Contribution, EmailVerificationToken, Project, ProjectMember, Task
+from .models import (
+    ActivityLog, ChatMessage, Contribution, EmailVerificationToken, Project,
+    ProjectMember, Task, TaskProgressSnapshot,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +54,7 @@ def _annotate_task_risk(tasks, today=None):
     today = today or timezone.localdate()
     for task in tasks:
         task.risk_label = ''
+        task.risk_reason = ''
         if task.status == 'Completed' or not task.due_date:
             continue
         days_left = (task.due_date - today).days
@@ -56,8 +63,22 @@ def _annotate_task_risk(tasks, today=None):
         elapsed_days = max((today - created_day).days, 0)
         expected_progress = min(100, round(elapsed_days / planned_days * 100))
         behind_schedule = expected_progress - task.progress >= 30
-        if days_left < 0 or (days_left <= 2 and task.progress < 50) or (days_left <= 7 and behind_schedule):
+        reasons = []
+        if days_left < 0:
+            overdue_days = -days_left
+            reasons.append(f'Overdue by {overdue_days} day{"s" if overdue_days != 1 else ""}.')
+        if days_left <= 2 and task.progress < 50:
+            if days_left < 0:
+                reasons.append(f'Progress is only {task.progress}%.')
+            elif days_left == 0:
+                reasons.append(f'Due today with {task.progress}% complete.')
+            else:
+                reasons.append(f'Due in {days_left} day{"s" if days_left != 1 else ""} with {task.progress}% complete.')
+        if days_left <= 7 and behind_schedule:
+            reasons.append(f'Progress is {task.progress}%; about {expected_progress}% was expected by now.')
+        if reasons:
             task.risk_label = 'At Risk'
+            task.risk_reason = ' '.join(reasons)
     return tasks
 
 
@@ -76,7 +97,7 @@ def signup_view(request):
             user = form.save()
             try:
                 _send_verification_email(request, user)
-            except (smtplib.SMTPException, OSError, TimeoutError, RuntimeError):
+            except (smtplib.SMTPException, OSError, TimeoutError, RuntimeError, ValueError):
                 logger.exception('Could not send the signup verification email.')
                 user.delete()
                 form.add_error(None, 'We could not send the verification email. Confirm the Gmail app password is configured, then try again.')
@@ -269,14 +290,48 @@ def _get_member_project_or_404(user, project_id):
 @require_POST
 def leave_project(request, project_id):
     project = _get_member_project_or_404(request.user, project_id)
-    ProjectMember.objects.filter(project=project, user=request.user).delete()
+    membership = get_object_or_404(ProjectMember, project=project, user=request.user)
+    if membership.role == 'Owner':
+        messages.error(request, 'Transfer project leadership to another member before leaving.')
+        return redirect('task_board', project_id=project.id)
+    membership.delete()
     return redirect('projects')
+
+
+@login_required
+@require_POST
+def transfer_project_leadership(request, project_id, user_id):
+    project = _get_member_project_or_404(request.user, project_id)
+    current_membership = get_object_or_404(ProjectMember, project=project, user=request.user)
+    if current_membership.role != 'Owner':
+        raise PermissionDenied('Only the current project leader can transfer leadership.')
+
+    with transaction.atomic():
+        memberships = ProjectMember.objects.select_for_update().filter(project=project)
+        current_membership = get_object_or_404(memberships, user=request.user)
+        new_leader = get_object_or_404(memberships, user_id=user_id, role='Member')
+        current_membership.role = 'Member'
+        current_membership.save(update_fields=['role'])
+        new_leader.role = 'Owner'
+        new_leader.save(update_fields=['role'])
+        ActivityLog.objects.create(
+            project=project,
+            user=request.user,
+            action='transferred project leadership to',
+            target=new_leader.user.full_name,
+        )
+
+    messages.success(request, f'Project leadership transferred to {new_leader.user.full_name}.')
+    return redirect('project_members', project_id=project.id)
 
 
 @login_required
 @require_POST
 def complete_project(request, project_id):
     project = _get_member_project_or_404(request.user, project_id)
+    membership = get_object_or_404(ProjectMember, project=project, user=request.user)
+    if membership.role != 'Owner':
+        raise PermissionDenied('Only the project leader can mark the project complete.')
     project.status = 'Completed'
     project.save(update_fields=['status'])
     return redirect('task_board', project_id=project.id)
@@ -312,6 +367,7 @@ def project_chat(request, project_id):
 @login_required
 def task_board(request, project_id):
     project = _get_member_project_or_404(request.user, project_id)
+    current_membership = get_object_or_404(ProjectMember, project=project, user=request.user)
 
     create_form = CreateTaskForm(project=project)
     if request.method == 'POST' and 'create_task_submit' in request.POST:
@@ -320,6 +376,13 @@ def task_board(request, project_id):
             task = create_form.save(commit=False)
             task.project = project
             task.save()
+            TaskProgressSnapshot.objects.create(
+                task=task,
+                changed_by=request.user,
+                status=task.status,
+                progress=task.progress,
+                note='Task created.',
+            )
             ActivityLog.objects.create(
                 project=project, user=request.user,
                 action='created task', target=task.title,
@@ -336,6 +399,7 @@ def task_board(request, project_id):
 
     context = {
         'project': project,
+        'current_membership': current_membership,
         'columns': columns,
         'create_form': create_form,
     }
@@ -361,11 +425,21 @@ def task_detail(request, project_id, task_id):
             progress_form = UpdateProgressForm(progress_data)
             if progress_form.is_valid():
                 old_status = task.status
+                old_progress = task.progress
                 task.status = progress_form.cleaned_data['status']
                 task.progress = progress_form.cleaned_data['progress']
                 if task.status == 'Completed':
                     task.progress = 100
                 task.save()
+                note = progress_form.cleaned_data.get('note', '').strip()
+                if old_status != task.status or old_progress != task.progress or note:
+                    TaskProgressSnapshot.objects.create(
+                        task=task,
+                        changed_by=request.user,
+                        status=task.status,
+                        progress=task.progress,
+                        note=note,
+                    )
                 if old_status != task.status:
                     ActivityLog.objects.create(
                         project=project, user=request.user,
@@ -391,6 +465,7 @@ def task_detail(request, project_id, task_id):
                 return redirect('task_detail', project_id=project.id, task_id=task.id)
 
     contributions = task.contributions.select_related('user').all()
+    progress_history = task.progress_history.select_related('changed_by').all()[:12]
 
     context = {
         'project': project,
@@ -398,6 +473,7 @@ def task_detail(request, project_id, task_id):
         'progress_form': progress_form,
         'contribution_form': contribution_form,
         'contributions': contributions,
+        'progress_history': progress_history,
     }
     return render(request, 'core/task_detail.html', context)
 
@@ -501,6 +577,7 @@ def profile(request):
 @login_required
 def project_members(request, project_id):
     project = _get_member_project_or_404(request.user, project_id)
+    current_membership = get_object_or_404(ProjectMember, project=project, user=request.user)
     task_list = list(project.tasks.select_related('assigned_to').all())
     memberships = ProjectMember.objects.filter(project=project).select_related('user').order_by('-role', 'user__full_name')
     members = []
@@ -514,7 +591,11 @@ def project_members(request, project_id):
             'rate': round(done * 100 / len(assigned)) if assigned else 0,
             'last_activity': ActivityLog.objects.filter(project=project, user=membership.user).first(),
         })
-    return render(request, 'core/members.html', {'project': project, 'members': members})
+    return render(request, 'core/members.html', {
+        'project': project,
+        'members': members,
+        'current_membership': current_membership,
+    })
 
 
 @login_required

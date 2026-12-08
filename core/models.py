@@ -149,6 +149,23 @@ class Task(models.Model):
         return self.title
 
 
+class TaskProgressSnapshot(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='progress_history')
+    changed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    status = models.CharField(max_length=20, choices=Task.STATUS_CHOICES)
+    progress = models.PositiveSmallIntegerField(default=0)
+    note = models.CharField(max_length=500, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name = 'Task progress snapshot'
+        verbose_name_plural = 'Task progress snapshots'
+
+    def __str__(self):
+        return f'{self.task.title}: {self.progress}% ({self.status})'
+
+
 class Contribution(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='contributions')
     user = models.ForeignKey(User, on_delete=models.CASCADE)

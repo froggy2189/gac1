@@ -26,3 +26,8 @@
       </div>
     </header>
     <main class="content">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}" style="display:block;" role="status">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
