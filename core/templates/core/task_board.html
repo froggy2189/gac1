@@ -1,0 +1,183 @@
+{% extends "core/base.html" %}
+{% block title %}{{ project.name }} — Tasks — G.A.C.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+  .page-head .actions { display: flex; gap: 10px; }
+  .board-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
+  .board-column { background: #eef1f5; border-radius: var(--radius); padding: 12px; }
+  .board-column-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 12px; }
+  .board-column-head .col-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .col-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .col-dot.todo { background: var(--ink-soft); }
+  .col-dot.in-progress { background: var(--yellow); }
+  .col-dot.completed { background: var(--green); }
+  .col-count { font-size: 12px; color: var(--ink-soft); background: #fff; border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
+
+  .task-card { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+  .task-card:last-child { margin-bottom: 0; }
+  .task-card a { display: block; color: inherit; text-decoration: none; }
+  .task-card:hover { border-color: var(--blue); box-shadow: 0 2px 8px rgba(31,41,55,.08); }
+  .task-card .task-title { font-size: 13px; font-weight: 600; margin-bottom: 8px; line-height: 1.4; }
+  .task-card .task-meta-row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .task-card .task-due { font-size: 11px; color: var(--ink-soft); }
+  .task-card .progress-bar { margin-top: 8px; }
+
+  .empty-column { text-align: center; padding: 24px 10px; color: var(--ink-soft); font-size: 12px; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .modal-backdrop.open { display: flex; }
+  .modal { width: 100%; max-width: 420px; padding: 24px; }
+  .modal h2 { margin: 0 0 16px; font-size: 17px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  @media(max-width:950px){.board{grid-template-columns:1fr}}
+  @media(max-width:700px){.page-head{flex-direction:column}.page-head .actions{width:100%;flex-wrap:wrap}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% include "core/_app_shell_start.html" with active_page="projects" %}
+
+      <div class="breadcrumb"><a href="{% url 'projects' %}">Projects</a> / {{ project.name }}</div>
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">Tasks Board</h1>
+          <p class="page-subtitle" style="margin:0;">{{ project.name }} · Open a task to update its status and progress.</p>
+        </div>
+        <div class="actions">
+          <a href="{% url 'projects' %}" class="btn btn-outline">&larr; Back to Projects</a>
+          <a href="{% url 'project_chat' project.id %}" class="btn btn-outline">Group Chat</a>
+          <a href="{% url 'project_members' project.id %}" class="btn btn-outline">Team Members</a>
+          {% if project.status != 'Completed' %}
+          <form method="post" action="{% url 'complete_project' project.id %}" onsubmit="return confirm('Mark this project as completed?')">
+            {% csrf_token %}<button class="btn btn-outline" type="submit">Mark Project Done</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{% url 'leave_project' project.id %}" onsubmit="return confirm('Leave this project? You will lose access until you rejoin.')">
+            {% csrf_token %}<button class="btn btn-outline" type="submit">Leave Project</button>
+          </form>
+          {% if project.status == 'Completed' %}<span class="badge badge-completed">Project Completed</span>{% endif %}
+          <button class="btn btn-primary" type="button" onclick="document.getElementById('create-task-modal').classList.add('open')">
+            <span class="icon" id="icon-plus"></span> New Task
+          </button>
+        </div>
+      </div>
+
+      <div class="board">
+        <div class="board-column">
+          <div class="board-column-head">
+            <span class="col-title"><span class="col-dot todo"></span> To Do</span>
+            <span class="col-count">{{ columns.todo|length }}</span>
+          </div>
+          {% for task in columns.todo %}
+            <div class="task-card">
+              <a href="{% url 'task_detail' project.id task.id %}">
+                <div class="task-title">{{ task.title }}</div>
+                <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+                {% if task.risk_label %}<span class="badge badge-high" title="Estimated from current progress and due date">At Risk</span>{% endif %}
+                <div class="task-meta-row">
+                  {% if task.assigned_to %}<div class="avatar" style="width:22px;height:22px;font-size:10px;">{{ task.assigned_to.initials }}</div>{% else %}<span class="task-due">Unassigned</span>{% endif %}
+                  {% if task.due_date %}<span class="task-due">{{ task.due_date|date:"M j" }}</span>{% endif %}
+                </div>
+              </a>
+            </div>
+          {% empty %}
+            <div class="empty-column">No tasks here.</div>
+          {% endfor %}
+        </div>
+
+        <div class="board-column">
+          <div class="board-column-head">
+            <span class="col-title"><span class="col-dot in-progress"></span> In Progress</span>
+            <span class="col-count">{{ columns.in_progress|length }}</span>
+          </div>
+          {% for task in columns.in_progress %}
+            <div class="task-card">
+              <a href="{% url 'task_detail' project.id task.id %}">
+                <div class="task-title">{{ task.title }}</div>
+                <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+                {% if task.risk_label %}<span class="badge badge-high" title="Estimated from current progress and due date">At Risk</span>{% endif %}
+                <div class="progress-bar"><div class="progress-bar-fill" style="width:{{ task.progress }}%;"></div></div>
+                <div class="task-meta-row">
+                  {% if task.assigned_to %}<div class="avatar" style="width:22px;height:22px;font-size:10px;">{{ task.assigned_to.initials }}</div>{% else %}<span class="task-due">Unassigned</span>{% endif %}
+                  {% if task.due_date %}<span class="task-due">{{ task.due_date|date:"M j" }}</span>{% endif %}
+                </div>
+              </a>
+            </div>
+          {% empty %}
+            <div class="empty-column">No tasks here.</div>
+          {% endfor %}
+        </div>
+
+        <div class="board-column">
+          <div class="board-column-head">
+            <span class="col-title"><span class="col-dot completed"></span> Completed</span>
+            <span class="col-count">{{ columns.completed|length }}</span>
+          </div>
+          {% for task in columns.completed %}
+            <div class="task-card">
+              <a href="{% url 'task_detail' project.id task.id %}">
+                <div class="task-title">{{ task.title }}</div>
+                <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>
+                <div class="task-meta-row">
+                  {% if task.assigned_to %}<div class="avatar" style="width:22px;height:22px;font-size:10px;">{{ task.assigned_to.initials }}</div>{% else %}<span class="task-due">Unassigned</span>{% endif %}
+                  <span class="task-due">Done</span>
+                </div>
+              </a>
+            </div>
+          {% empty %}
+            <div class="empty-column">No tasks here.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+{% include "core/_app_shell_end.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<div class="modal-backdrop" id="create-task-modal">
+  <div class="card modal">
+    <h2>New Task</h2>
+    {% if create_form.errors %}
+      <div class="alert alert-error" style="display:block;">Please fix the errors below.</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="field">
+        <label for="{{ create_form.title.id_for_label }}">Title</label>
+        {{ create_form.title }}
+      </div>
+      <div class="field">
+        <label for="{{ create_form.description.id_for_label }}">Description</label>
+        {{ create_form.description }}
+      </div>
+      <div class="field">
+        <label for="{{ create_form.assigned_to.id_for_label }}">Assign To</label>
+        {{ create_form.assigned_to }}
+      </div>
+      <div class="field">
+        <label for="{{ create_form.priority.id_for_label }}">Priority</label>
+        {{ create_form.priority }}
+      </div>
+      <div class="field">
+        <label for="{{ create_form.due_date.id_for_label }}">Due Date</label>
+        {{ create_form.due_date }}
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" type="button" onclick="document.getElementById('create-task-modal').classList.remove('open')">Cancel</button>
+        <button class="btn btn-primary" type="submit" name="create_task_submit" value="1">Create Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.getElementById('icon-plus').innerHTML = Icons.plus();
+</script>
+{% if create_form.errors %}
+<script>document.getElementById('create-task-modal').classList.add('open');</script>
+{% endif %}
+{% endblock %}

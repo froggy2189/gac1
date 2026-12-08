@@ -1,0 +1,95 @@
+{% extends "core/base.html" %}
+{% block title %}{{ project.name }} Group Chat — G.A.C.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chat-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:20px; }
+  .chat-layout { display:grid; grid-template-columns:minmax(0, 1fr) 280px; gap:18px; align-items:start; }
+  .chat-panel, .members-panel { padding:20px; }
+  .chat-panel h2, .members-panel h2 { margin:0 0 16px; font-size:16px; }
+  .messages { display:flex; flex-direction:column; gap:14px; min-height:280px; max-height:58vh; overflow-y:auto; padding:4px 4px 16px; }
+  .message { display:flex; align-items:flex-start; gap:10px; }
+  .message-body { min-width:0; flex:1; }
+  .message-meta { display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:12px; }
+  .message-meta strong { font-size:13px; }
+  .message-time { color:var(--ink-soft); }
+  .message-text { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; line-height:1.5; }
+  .role-tag { display:inline-flex; padding:2px 8px; border-radius:999px; background:var(--blue-light); color:var(--blue); font-size:11px; font-weight:700; }
+  .role-tag.member { background:var(--bg); color:var(--ink-soft); }
+  .chat-form { border-top:1px solid var(--border); padding-top:16px; }
+  .chat-form textarea { width:100%; min-height:86px; padding:11px 12px; resize:vertical; border:1px solid var(--border); border-radius:8px; font:inherit; }
+  .chat-form textarea:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px var(--blue-light); }
+  .chat-form-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; }
+  .chat-error { color:var(--red); font-size:13px; }
+  .member-row { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--border); }
+  .member-row:last-child { border-bottom:0; }
+  .member-name { min-width:0; flex:1; font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+  .member-role { display:block; margin-top:2px; color:var(--ink-soft); font-size:11px; font-weight:400; }
+  @media (max-width:760px) { .chat-layout { grid-template-columns:1fr; } .chat-head { flex-direction:column; } }
+</style>
+{% endblock %}
+
+{% block content %}
+{% include "core/_app_shell_start.html" with active_page="projects" %}
+  <div class="breadcrumb"><a href="{% url 'projects' %}">Projects</a> / <a href="{% url 'task_board' project.id %}">{{ project.name }}</a> / Group Chat</div>
+  <div class="chat-head">
+    <div>
+      <h1 class="page-title">{{ project.name }} Group Chat</h1>
+      <p class="page-subtitle" style="margin:0;">Coordinate with your project team.</p>
+    </div>
+    <a href="{% url 'task_board' project.id %}" class="btn btn-outline">&larr; Back to Project</a>
+  </div>
+
+  <div class="chat-layout">
+    <section class="card chat-panel" aria-label="Project messages">
+      <h2>Messages</h2>
+      <div class="messages" id="messages">
+        {% for chat_message in messages %}
+          <article class="message">
+            <div class="avatar">{{ chat_message.user.initials }}</div>
+            <div class="message-body">
+              <div class="message-meta">
+                <strong>{{ chat_message.user.full_name }}</strong>
+                {% if chat_message.author_role == 'Owner' %}<span class="role-tag">Leader</span>{% else %}<span class="role-tag member">Member</span>{% endif %}
+                <time class="message-time" datetime="{{ chat_message.created_at|date:'c' }}">{{ chat_message.created_at|date:"M j, Y · g:i A" }}</time>
+              </div>
+              <p class="message-text">{{ chat_message.message }}</p>
+            </div>
+          </article>
+        {% empty %}
+          <div class="empty-state" style="padding:50px 16px;">No messages yet. Start the conversation.</div>
+        {% endfor %}
+      </div>
+      <form method="post" class="chat-form">
+        {% csrf_token %}
+        <label class="field" for="chat-message" style="display:block;font-size:13px;font-weight:600;margin-bottom:7px;">Message as {{ request.user.full_name }} <span class="role-tag {% if current_membership.role != 'Owner' %}member{% endif %}">{% if current_membership.role == 'Owner' %}Leader{% else %}Member{% endif %}</span></label>
+        <textarea id="chat-message" name="message" maxlength="2000" placeholder="Write a message…" required>{{ request.POST.message }}</textarea>
+        <div class="chat-form-footer">
+          {% if error %}<span class="chat-error">{{ error }}</span>{% else %}<span class="message-time">Up to 2,000 characters</span>{% endif %}
+          <button class="btn btn-primary" type="submit">Send Message</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="card members-panel" aria-label="Project members">
+      <h2>Members ({{ members|length }})</h2>
+      {% for member in members %}
+        <div class="member-row">
+          <div class="avatar">{{ member.user.initials }}</div>
+          <div class="member-name">{{ member.user.full_name }}<span class="member-role">{% if member.role == 'Owner' %}Project Leader{% else %}Member{% endif %}</span></div>
+          {% if member.role == 'Owner' %}<span class="role-tag">Leader</span>{% endif %}
+        </div>
+      {% empty %}
+        <p class="message-time">No members found.</p>
+      {% endfor %}
+    </aside>
+  </div>
+{% include "core/_app_shell_end.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const messages = document.getElementById('messages');
+  messages.scrollTop = messages.scrollHeight;
+</script>
+{% endblock %}

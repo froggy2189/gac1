@@ -1,0 +1,12 @@
+    </main>
+  </div>
+</div>
+<script>
+  document.getElementById('nav-icon-home').innerHTML = Icons.home();
+  document.getElementById('nav-icon-projects').innerHTML = Icons.briefcase();
+  document.getElementById('nav-icon-tasks').innerHTML = Icons.checkSquare();
+  document.getElementById('nav-icon-activity').innerHTML = Icons.clock();
+  document.getElementById('nav-icon-reports').innerHTML = Icons.barChart();
+  document.getElementById('nav-icon-profile').innerHTML = Icons.user();
+  document.querySelectorAll('.sidebar-nav .icon').forEach(el => { el.style.width = '17px'; el.style.height = '17px'; });
+</script>

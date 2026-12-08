@@ -1,0 +1,95 @@
+{% extends "core/base.html" %}
+{% block title %}Profile — G.A.C.{% endblock %}
+{% block extra_css %}
+<style>
+  .profile-grid { display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1050px; }
+  .profile-panel { padding:18px; }
+  .profile-summary { text-align:center;padding:24px; }
+  .profile-summary .avatar { width:64px;height:64px;font-size:19px;margin-bottom:8px; }
+  .profile-summary h2 { margin:0 0 4px;font-size:16px; }
+  .profile-summary p { margin:0;color:var(--ink-soft);font-size:11px; }
+  .profile-panel h2 { margin:0 0 14px;font-size:13px; }
+  .profile-row { margin:13px 0; }
+  .profile-row label { display:block;font-size:10px;font-weight:600;color:var(--ink-soft);margin-bottom:5px; }
+  .profile-row input { width:100%;border:1px solid var(--border);border-radius:7px;padding:9px 10px;color:var(--ink-soft);background:#f8f9fb;font:inherit; }
+  .profile-stats { display:grid;grid-template-columns:1fr 1fr;gap:9px; }
+  .profile-stat { padding:12px;border:1px solid var(--border);border-radius:7px; }
+  .profile-stat strong { display:block;font-size:19px; }
+  .profile-stat span { color:var(--ink-soft);font-size:10px; }
+  .danger-panel { margin-top:14px;padding:16px;border:1px solid #f2b4b1; }
+  .danger-panel h2 { margin:0 0 7px;color:var(--red);font-size:13px; }
+  .danger-panel p { color:var(--ink-soft);font-size:11px;line-height:1.5;margin:0 0 12px; }
+  .btn-danger { background:#fff;color:var(--red);border-color:#f2b4b1; }
+  .btn-danger:hover { background:var(--red-light); }
+  .delete-modal-backdrop { position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(19,27,39,.48);z-index:100; }
+  .delete-modal-backdrop.open { display:flex; }
+  .delete-modal { width:100%;max-width:430px;padding:22px; }
+  .delete-modal h2 { margin:0 0 8px;font-size:17px; }
+  .delete-modal p { color:var(--ink-soft);font-size:12px;line-height:1.5;margin:0 0 16px; }
+  .delete-modal input { text-transform:uppercase; }
+  .delete-modal-actions { display:flex;justify-content:flex-end;gap:8px;margin-top:16px; }
+  @media(max-width:700px){.profile-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+{% include "core/_app_shell_start.html" with active_page="profile" %}
+  <h1 class="page-title" style="margin-bottom:18px;">Profile</h1>
+  <div class="profile-grid">
+    <div>
+      <section class="card profile-panel profile-summary">
+        <div class="avatar">{{ user.initials }}</div>
+        <h2>{{ user.full_name }}</h2>
+        <p>{{ user.email }}</p>
+      </section>
+      <section class="card profile-panel" style="margin-top:14px;">
+        <h2>Account Credentials</h2>
+        <div class="profile-row"><label>Full Name</label><input value="{{ user.full_name }}" readonly></div>
+        <div class="profile-row"><label>Email Address</label><input value="{{ user.email }}" readonly></div>
+        <p class="page-subtitle" style="margin:0;">Your account details are managed by G.A.C.</p>
+      </section>
+    </div>
+    <div>
+      <section class="card profile-panel">
+        <h2>Your Project Activity</h2>
+        <div class="profile-stats">
+          <div class="profile-stat"><strong>{{ assigned_count }}</strong><span>Tasks Assigned</span></div>
+          <div class="profile-stat"><strong style="color:var(--green);">{{ completed_count }}</strong><span>Tasks Completed</span></div>
+          <div class="profile-stat"><strong>{{ contribution_count }}</strong><span>Contributions Logged</span></div>
+          <div class="profile-stat"><strong>{{ hours_logged|floatformat:1 }}h</strong><span>Hours Recorded</span></div>
+        </div>
+      </section>
+      <section class="card profile-panel" style="margin-top:14px;">
+        <h2>Account</h2>
+        <p class="page-subtitle" style="margin:0;">Signed in as {{ user.email }}</p>
+      </section>
+      <section class="card danger-panel">
+        <h2>Danger Zone</h2>
+        <p>Deleting your account is permanent. Your messages, contributions, and activity records will be removed. Any projects you created, including their tasks and project data, will also be deleted.</p>
+        <button type="button" class="btn btn-danger" id="open-delete-account">Delete Account</button>
+      </section>
+    </div>
+  </div>
+  <div class="delete-modal-backdrop {% if delete_error %}open{% endif %}" id="delete-account-modal" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
+    <div class="card delete-modal">
+      <h2 id="delete-account-title">Delete your account?</h2>
+      <p>This permanently deletes your account, your messages, contributions, and activity records. Any projects you created and all their project data will also be deleted. Type <strong>OKAY</strong> to confirm.</p>
+      {% if delete_error %}<div class="alert alert-error" style="display:block;">{{ delete_error }}</div>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="field"><label for="delete-confirmation">Type OKAY to continue</label><input id="delete-confirmation" name="confirmation" type="text" autocomplete="off" required></div>
+        <div class="delete-modal-actions">
+          <button type="button" class="btn btn-outline" id="cancel-delete-account">Cancel</button>
+          <button type="submit" class="btn btn-danger" name="delete_account_submit" value="1">Delete Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% include "core/_app_shell_end.html" %}
+{% endblock %}
+{% block extra_js %}
+<script>
+  const deleteModal = document.getElementById('delete-account-modal');
+  document.getElementById('open-delete-account').addEventListener('click', () => deleteModal.classList.add('open'));
+  document.getElementById('cancel-delete-account').addEventListener('click', () => deleteModal.classList.remove('open'));
+</script>
+{% endblock %}

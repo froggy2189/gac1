@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Check your email — G.A.C.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .auth-logo { display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .auth-card { width: 100%; max-width: 420px; padding: 32px; text-align: center; }
+  .auth-card h1 { font-size: 20px; margin: 16px 0 8px; }
+  .auth-card p { color: var(--ink-soft); font-size: 14px; line-height: 1.6; margin: 0 0 20px; }
+  .auth-card .email-highlight { color: var(--ink); font-weight: 600; }
+  .check-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--blue-light); color: var(--blue); display: flex; align-items: center; justify-content: center; margin: 0 auto; }
+  .check-icon svg { width: 28px; height: 28px; }
+  .auth-footer-link { font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-logo"><img src="{% static 'core/assets/logo-large.png' %}" alt="G.A.C." class="logo-img" style="width:120px;height:auto;"></div>
+  <div class="card auth-card">
+    <div class="check-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="m3 7 9 7 9-7"/></svg>
+    </div>
+    <h1>Check your email</h1>
+    <p>We sent a verification link to <span class="email-highlight">{{ email }}</span>. Click the link to activate your account and log in.</p>
+    <p style="font-size:12px;">If it doesn’t arrive in a few minutes, check your spam folder.</p>
+    <p class="auth-footer-link">Wrong email? <a href="{% url 'signup' %}">Sign up again</a></p>
+  </div>
+</div>
+{% endblock %}

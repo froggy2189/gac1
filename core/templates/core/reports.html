@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+{% block title %}Project Reports — G.A.C.{% endblock %}
+{% block extra_css %}
+<style>
+  .report-head { display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px; }
+  .report-head select { min-width:220px;width:auto; }
+  .metric-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px; }
+  .metric-card { padding:15px 17px; }.metric-label { color:var(--ink-soft);font-size:10px;text-transform:uppercase;letter-spacing:.04em; }.metric-value { font-size:23px;font-weight:700;margin-top:5px; }
+  .report-grid { display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px; }.report-panel { padding:17px; }.report-panel h2 { font-size:13px;margin:0 0 15px; }
+  .status-row { display:grid;grid-template-columns:86px 1fr 30px;gap:10px;align-items:center;margin:12px 0;font-size:11px; }.status-track { height:8px;border-radius:99px;background:#edf0f4;overflow:hidden; }.status-track span { display:block;height:100%;border-radius:inherit;background:var(--blue); }.status-row:nth-of-type(3) .status-track span { background:var(--yellow); }.status-row:nth-of-type(4) .status-track span { background:var(--green); }
+  .member-report { padding:10px 0;border-top:1px solid var(--border);display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:8px;align-items:center;font-size:11px; }.member-report.header { color:var(--ink-soft);font-size:9px;text-transform:uppercase;border:0; }
+  @media(max-width:850px){.metric-grid{grid-template-columns:repeat(2,1fr)}.report-grid{grid-template-columns:1fr}} @media(max-width:560px){.report-head{flex-direction:column}.member-report{grid-template-columns:1.3fr repeat(3,.7fr);font-size:10px}}
+</style>
+{% endblock %}
+{% block content %}
+{% include "core/_app_shell_start.html" with active_page="reports" %}
+  <div class="report-head"><div><h1 class="page-title">Project Insights &amp; Analytics</h1><p class="page-subtitle" style="margin:0;">Task progress and contribution balance for your teams.</p></div>
+    {% if projects %}<form method="get"><select name="project" onchange="this.form.submit()">{% for project in projects %}<option value="{{ project.id }}" {% if selected_project.id == project.id %}selected{% endif %}>{{ project.name }}</option>{% endfor %}</select></form>{% endif %}
+  </div>
+  {% if selected_project %}
+  <div class="metric-grid"><div class="card metric-card"><div class="metric-label">Total Tasks</div><div class="metric-value">{{ task_total }}</div></div><div class="card metric-card"><div class="metric-label">Completed</div><div class="metric-value" style="color:var(--green);">{{ completed_count }}</div></div><div class="card metric-card"><div class="metric-label">Project Health</div><div class="metric-value">{{ avg_progress }}%</div></div><div class="card metric-card"><div class="metric-label">Completion Rate</div><div class="metric-value">{{ completion_rate }}%</div></div></div>
+  <div class="report-grid"><section class="card report-panel"><h2>Tasks by Status</h2><div class="status-row"><span>To Do</span><div class="status-track"><span style="width:{% if task_total %}{% widthratio todo_count task_total 100 %}{% else %}0{% endif %}%;"></span></div><strong>{{ todo_count }}</strong></div><div class="status-row"><span>In Progress</span><div class="status-track"><span style="width:{% if task_total %}{% widthratio in_progress_count task_total 100 %}{% else %}0{% endif %}%;"></span></div><strong>{{ in_progress_count }}</strong></div><div class="status-row"><span>Completed</span><div class="status-track"><span style="width:{% if task_total %}{% widthratio completed_count task_total 100 %}{% else %}0{% endif %}%;"></span></div><strong>{{ completed_count }}</strong></div></section>
+    <section class="card report-panel"><h2>Team Contribution Snapshot</h2>{% for row in members %}<div class="member-report"><strong>{{ row.user.full_name }}</strong><span>{{ row.completed }}/{{ row.assigned }} done</span><span>{{ row.contributions }} logs</span><b>{{ row.rate }}%</b></div>{% empty %}<p class="page-subtitle">No team members yet.</p>{% endfor %}</section></div>
+  <section class="card report-panel"><h2>Individual Member Contribution Index</h2><div class="member-report header"><span>Team Member</span><span>Tasks Done</span><span>Hours</span><span>Completion</span></div>{% for row in members %}<div class="member-report"><span>{{ row.user.full_name }}{% if row.role == 'Owner' %} (Leader){% endif %}</span><span>{{ row.completed }}/{{ row.assigned }}</span><span>{{ row.hours|floatformat:1 }}h</span><span>{{ row.rate }}%</span></div>{% empty %}<p class="page-subtitle">No member contributions to report.</p>{% endfor %}</section>
+  {% else %}<div class="card empty-state">Create or join a project to see its reports.</div>{% endif %}
+{% include "core/_app_shell_end.html" %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}
+{% block title %}Tasks — G.A.C.{% endblock %}
+{% block extra_css %}
+<style>
+  .page-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:18px; }
+  .board { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; align-items:start; }
+  .board-column { background:#eef1f5; border-radius:9px; padding:10px; min-height:170px; }
+  .board-column-head { display:flex; justify-content:space-between; align-items:center; padding:5px 4px 11px; font-size:12px; font-weight:700; }
+  .column-label { display:flex; align-items:center; gap:7px; }
+  .status-dot { width:7px;height:7px;border-radius:50%;background:#8b95a5; }
+  .status-dot.progress { background:var(--yellow); }.status-dot.done { background:var(--green); }
+  .column-count { background:white;border:1px solid var(--border);border-radius:999px;padding:1px 7px;color:var(--ink-soft);font-size:10px; }
+  .task-item { display:block; background:white;border:1px solid var(--border);border-radius:8px;padding:11px;margin-bottom:8px;color:inherit;box-shadow:var(--shadow); }
+  .task-item:last-child { margin-bottom:0; }.task-item:hover { border-color:var(--blue);text-decoration:none; }
+  .task-project { color:var(--blue);font-size:10px;font-weight:700;margin-bottom:6px; }
+  .task-item h3 { font-size:12px;margin:0 0 9px;line-height:1.4; }
+  .task-bottom { display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:10px;color:var(--ink-soft); }
+  .assignee { display:flex;align-items:center;gap:6px; }.empty-column { text-align:center;padding:28px 8px;color:var(--ink-soft);font-size:12px; }
+  @media(max-width:850px){.board{grid-template-columns:1fr;}}
+</style>
+{% endblock %}
+{% block content %}
+{% include "core/_app_shell_start.html" with active_page="tasks" %}
+  <div class="page-head"><div><h1 class="page-title">Tasks Board</h1><p class="page-subtitle" style="margin:0;">Tasks across all of your project teams.</p></div><a class="btn btn-primary" href="{% url 'projects' %}">Open Projects</a></div>
+  <div class="board">
+    <section class="board-column"><div class="board-column-head"><span class="column-label"><i class="status-dot"></i>To Do</span><span class="column-count">{{ columns.todo|length }}</span></div>
+      {% for task in columns.todo %}<a class="task-item" href="{% url 'task_detail' task.project_id task.id %}"><div class="task-project">{{ task.project.name }}</div><h3>{{ task.title }}</h3><span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>{% if task.risk_label %}<span class="badge badge-high" title="Estimated from current progress and due date">At Risk</span>{% endif %}<div class="task-bottom"><span class="assignee"><span class="avatar">{% if task.assigned_to %}{{ task.assigned_to.initials }}{% else %}?{% endif %}</span>{% if task.assigned_to %}{{ task.assigned_to.full_name }}{% else %}Unassigned{% endif %}</span><span>{% if task.due_date %}{{ task.due_date|date:"M j" }}{% endif %}</span></div></a>{% empty %}<div class="empty-column">No tasks here.</div>{% endfor %}
+    </section>
+    <section class="board-column"><div class="board-column-head"><span class="column-label"><i class="status-dot progress"></i>In Progress</span><span class="column-count">{{ columns.in_progress|length }}</span></div>
+      {% for task in columns.in_progress %}<a class="task-item" href="{% url 'task_detail' task.project_id task.id %}"><div class="task-project">{{ task.project.name }}</div><h3>{{ task.title }}</h3><span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span>{% if task.risk_label %}<span class="badge badge-high" title="Estimated from current progress and due date">At Risk</span>{% endif %}<div class="progress-bar" style="margin-top:9px;"><div class="progress-bar-fill" style="width:{{ task.progress }}%;"></div></div><div class="task-bottom"><span class="assignee"><span class="avatar">{% if task.assigned_to %}{{ task.assigned_to.initials }}{% else %}?{% endif %}</span>{% if task.assigned_to %}{{ task.assigned_to.full_name }}{% else %}Unassigned{% endif %}</span><span>{% if task.due_date %}{{ task.due_date|date:"M j" }}{% endif %}</span></div></a>{% empty %}<div class="empty-column">No tasks here.</div>{% endfor %}
+    </section>
+    <section class="board-column"><div class="board-column-head"><span class="column-label"><i class="status-dot done"></i>Completed</span><span class="column-count">{{ columns.completed|length }}</span></div>
+      {% for task in columns.completed %}<a class="task-item" href="{% url 'task_detail' task.project_id task.id %}"><div class="task-project">{{ task.project.name }}</div><h3>{{ task.title }}</h3><span class="badge badge-{{ task.priority|lower }}">{{ task.priority }}</span><div class="task-bottom"><span class="assignee"><span class="avatar">{% if task.assigned_to %}{{ task.assigned_to.initials }}{% else %}?{% endif %}</span>{% if task.assigned_to %}{{ task.assigned_to.full_name }}{% else %}Unassigned{% endif %}</span><span>Done</span></div></a>{% empty %}<div class="empty-column">No tasks here.</div>{% endfor %}
+    </section>
+  </div>
+{% include "core/_app_shell_end.html" %}
+{% endblock %}

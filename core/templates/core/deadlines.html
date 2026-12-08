@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% block title %}Deadlines &amp; Updates — G.A.C.{% endblock %}
+{% block extra_css %}
+<style>
+  .deadline-grid { display:grid;grid-template-columns:1.1fr 1fr;gap:14px;align-items:start; }.deadline-panel { padding:16px; }.deadline-panel h2 { font-size:13px;margin:0 0 14px; }
+  .deadline-month { display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg);border-radius:7px;font-size:11px;font-weight:700;margin-bottom:10px; }.deadline-items,.notification-items { display:flex;flex-direction:column;gap:8px; }
+  .deadline-item,.notification-item { display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--border);border-radius:8px; }.deadline-date { min-width:58px;color:var(--ink-soft);font-size:9px;text-align:right; }.deadline-copy,.notification-copy { min-width:0;flex:1;font-size:11px; }.deadline-copy strong,.notification-copy strong{display:block;font-size:11px;margin-bottom:3px}.deadline-copy span,.notification-copy span{color:var(--ink-soft);font-size:9px}.due-tag{font-size:9px;font-weight:700;padding:3px 6px;border-radius:5px;background:var(--yellow-light);color:var(--yellow)}.due-tag.late{background:var(--red-light);color:var(--red)}.notice-icon{width:26px;height:26px;border-radius:50%;background:var(--blue-light);color:var(--blue);display:grid;place-items:center;font-size:12px}.notification-item a{color:inherit}.notification-time{color:var(--ink-soft);font-size:9px;white-space:nowrap}
+  @media(max-width:750px){.deadline-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+{% include "core/_app_shell_start.html" with active_page="dashboard" %}
+  <div class="page-head"><h1 class="page-title">Deadlines &amp; Updates</h1><p class="page-subtitle">Upcoming work and recent activity across your projects.</p></div>
+  <div class="deadline-grid"><section class="card deadline-panel"><h2>Upcoming Project Deadlines</h2><div class="deadline-month">{{ today|date:"F Y" }}<a href="{% url 'all_tasks' %}">View Tasks &rarr;</a></div><div class="deadline-items">{% for task in tasks %}<a class="deadline-item" href="{% url 'task_detail' task.project_id task.id %}"><span class="avatar">{% if task.assigned_to %}{{ task.assigned_to.initials }}{% else %}?{% endif %}</span><span class="deadline-copy"><strong>{{ task.title }}</strong><span>{{ task.project.name }}</span></span><span class="deadline-date">Due {{ task.due_date|date:"M j" }}</span><span class="due-tag {% if task.due_date < today %}late{% endif %}">{% if task.due_date < today %}Overdue{% elif task.due_date == today %}Today{% else %}Upcoming{% endif %}</span></a>{% empty %}<div class="empty-state">No upcoming deadlines.</div>{% endfor %}</div></section>
+    <section class="card deadline-panel"><h2>Recent Project Updates</h2><div class="notification-items">{% for item in activity_feed %}<div class="notification-item"><span class="notice-icon">•</span><div class="notification-copy"><strong>{{ item.user.full_name }} {{ item.action }} {{ item.target }}</strong><span>{{ item.project.name }}</span></div><span class="notification-time">{{ item.created_at|timesince }} ago</span></div>{% empty %}<div class="empty-state">No recent updates.</div>{% endfor %}</div></section></div>
+{% include "core/_app_shell_end.html" %}
+{% endblock %}

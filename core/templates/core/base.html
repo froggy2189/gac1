@@ -1,0 +1,15 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}G.A.C.{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'core/css/base.css' %}?v=20261208-2">
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+{% block content %}{% endblock %}
+<script src="{% static 'core/js/icons.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

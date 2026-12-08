@@ -1,0 +1,102 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}G.A.C. — Stay on Track. Stay Accountable.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .nav { display: flex; align-items: center; justify-content: space-between; padding: 16px 40px; border-bottom: 1px solid var(--border); background: #fff; }
+  .nav-links { display: flex; align-items: center; gap: 28px; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
+  .nav-logo { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .nav-actions { display: flex; align-items: center; gap: 16px; }
+
+  .hero { padding: 72px 40px; max-width: 1180px; margin: 0 auto; }
+  .hero-centered { text-align: center; }
+  .hero-centered > div { max-width: 640px; margin: 0 auto; }
+  .hero h1 { font-size: 40px; line-height: 1.15; margin: 0 0 16px; }
+  .hero p { color: var(--ink-soft); font-size: 16px; line-height: 1.6; margin: 0 0 28px; }
+  .hero-actions { display: flex; align-items: center; justify-content: center; gap: 20px; }
+  .watch-demo { font-size: 14px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .watch-demo .icon { width: 13px; height: 13px; }
+
+  .section-title { text-align: center; font-size: 26px; font-weight: 700; margin: 0 0 8px; }
+  .section-sub { text-align: center; color: var(--ink-soft); font-size: 14px; margin: 0 0 40px; }
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1100px; margin: 0 auto 80px; padding: 0 40px; }
+  .feature-card { padding: 26px; }
+  .feature-icon { width: 38px; height: 38px; border-radius: 8px; background: var(--blue-light); color: var(--blue); display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+  .feature-icon svg { width: 19px; height: 19px; }
+  .feature-card h3 { margin: 0 0 8px; font-size: 16px; }
+  .feature-card p { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+
+  footer { border-top: 1px solid var(--border); padding: 24px 40px; display: flex; justify-content: space-between; color: var(--ink-soft); font-size: 13px; }
+  footer .footer-links { display: flex; gap: 20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<nav class="nav">
+  <div class="nav-logo"><img src="{% static 'core/assets/logo-small.png' %}" alt="G.A.C." class="logo-img" style="width:38px;height:auto;"> G.A.C.</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How It Works</a>
+    <a href="#pricing">Pricing</a>
+  </div>
+  <div class="nav-actions">
+    <a href="{% url 'login' %}">Login</a>
+    <a href="{% url 'signup' %}" class="btn btn-primary">Get Started</a>
+  </div>
+</nav>
+
+<section class="hero hero-centered">
+  <div>
+    <h1>Stay on Track.<br>Stay Accountable.</h1>
+    <p>The student group project platform that makes teamwork transparent, fair, and stress-free. Eliminate last-minute rushes and unequal workloads forever.</p>
+    <div class="hero-actions">
+      <a href="{% url 'signup' %}" class="btn btn-primary">Get Started Free</a>
+      <a href="#" class="watch-demo"><span class="icon" id="icon-play"></span> Watch Demo</a>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <h2 class="section-title">Engineered for Academic Teamwork</h2>
+  <p class="section-sub">Get the tools you need to survive group projects with your grades and sanity intact.</p>
+  <div class="features">
+    <div class="card feature-card">
+      <div class="feature-icon" id="icon-layers"></div>
+      <h3>Assign Tasks Easily</h3>
+      <p>Break up massive deliverables into discrete, bite-sized tasks assigned to individual students. No more wondering who was supposed to do what.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="feature-icon" id="icon-trending"></div>
+      <h3>Track Progress</h3>
+      <p>Live progress rings and task status dashboards automatically tally up contributions and updates are submitted before grades are compromised.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="feature-icon" id="icon-shield"></div>
+      <h3>Stay Accountable</h3>
+      <p>Built-in peer evaluation prompts and workload balance calculations flag inactive members before deadlines are compromised.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>&copy; 2026 G.A.C. Systems. For peer accountability in higher education.</span>
+  <div class="footer-links">
+    <a href="#">Code of Honor</a>
+    <a href="#">Privacy Policy</a>
+    <a href="#">Terms of Use</a>
+    <a href="#">Support</a>
+  </div>
+</footer>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('icon-play').innerHTML = Icons.play();
+  document.getElementById('icon-layers').innerHTML = Icons.layers();
+  document.getElementById('icon-trending').innerHTML = Icons.trendingUp();
+  document.getElementById('icon-shield').innerHTML = Icons.shieldCheck();
+</script>
+{% endblock %}

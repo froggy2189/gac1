@@ -1,0 +1,53 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Login — G.A.C.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .auth-logo { display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .auth-card { width: 100%; max-width: 400px; padding: 32px; }
+  .auth-card h1 { font-size: 20px; margin: 0 0 4px; }
+  .auth-card .sub { color: var(--ink-soft); font-size: 13px; margin: 0 0 24px; }
+  .auth-footer-link { text-align: center; font-size: 13px; color: var(--ink-soft); margin-top: 18px; }
+  .divider { display: flex; align-items: center; gap: 10px; margin: 18px 0; color: var(--ink-soft); font-size: 12px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .remember-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 13px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-logo"><img src="{% static 'core/assets/logo-large.png' %}" alt="G.A.C." class="logo-img" style="width:120px;height:auto;"></div>
+  <div class="card auth-card">
+    <h1>Welcome Back</h1>
+    <p class="sub">Sign in to access your student workspace.</p>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-error" style="display:block;">{{ form.non_field_errors.0 }}</div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="field">
+        <label for="{{ form.email.id_for_label }}">School Email Address</label>
+        {{ form.email }}
+      </div>
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+      </div>
+      <div class="remember-row">
+        <label class="field-checkbox"><input type="checkbox" name="remember"> Remember me</label>
+        <a href="#">Forgot password?</a>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Login</button>
+    </form>
+
+    <div class="divider">or continue with</div>
+    <button type="button" class="btn btn-outline btn-block" disabled>Continue with Google Student ID</button>
+
+    <p class="auth-footer-link">Don't have an account? <a href="{% url 'signup' %}">Sign Up</a></p>
+  </div>
+</div>
+{% endblock %}

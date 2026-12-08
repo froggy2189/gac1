@@ -1,0 +1,40 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}{% if success %}Email verified{% else %}Verification failed{% endif %} — G.A.C.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .auth-logo { display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .auth-card { width: 100%; max-width: 420px; padding: 32px; text-align: center; }
+  .auth-card h1 { font-size: 20px; margin: 16px 0 8px; }
+  .auth-card p { color: var(--ink-soft); font-size: 14px; line-height: 1.6; margin: 0 0 24px; }
+  .result-icon { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; }
+  .result-icon.success { background: var(--green-light); color: var(--green); }
+  .result-icon.failure { background: var(--red-light); color: var(--red); }
+  .result-icon svg { width: 28px; height: 28px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-logo"><img src="{% static 'core/assets/logo-large.png' %}" alt="G.A.C." class="logo-img" style="width:120px;height:auto;"></div>
+  <div class="card auth-card">
+    {% if success %}
+      <div class="result-icon success">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.3 2.3 4.7-5"/></svg>
+      </div>
+      <h1>Email verified</h1>
+      <p>Your account is active. You're all set.</p>
+      <a href="{% url 'dashboard' %}" class="btn btn-primary btn-block">Go to Dashboard</a>
+    {% else %}
+      <div class="result-icon failure">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+      </div>
+      <h1>Verification failed</h1>
+      <p>{{ message }}</p>
+      <a href="{% url 'signup' %}" class="btn btn-primary btn-block">Back to Sign Up</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

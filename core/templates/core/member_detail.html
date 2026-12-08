@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}{{ member.full_name }} — {{ project.name }}{% endblock %}
+{% block extra_css %}
+<style>
+  .member-banner { display:flex;align-items:center;gap:13px;padding:16px;margin-bottom:12px; }.member-banner .avatar{width:52px;height:52px;font-size:16px;}.member-banner h1{font-size:17px;margin:0 0 4px}.member-banner p{font-size:10px;color:var(--ink-soft);margin:0}.member-banner .role-pill{margin-left:auto}
+  .detail-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}.detail-stat{padding:13px}.detail-stat span{display:block;color:var(--ink-soft);font-size:9px;text-transform:uppercase}.detail-stat strong{font-size:19px}
+  .member-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}.member-panel{padding:16px}.member-panel h2{font-size:12px;margin:0 0 10px}.history-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--border);font-size:10px}.history-row small{display:block;color:var(--ink-soft);margin-top:3px}
+  @media(max-width:700px){.detail-stats{grid-template-columns:repeat(2,1fr)}.member-columns{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+{% include "core/_app_shell_start.html" with active_page="projects" %}
+  <div class="breadcrumb"><a href="{% url 'projects' %}">Projects</a> / <a href="{% url 'project_members' project.id %}">Team Members</a> / {{ member.full_name }}</div>
+  <section class="card member-banner"><div class="avatar">{{ member.initials }}</div><div><h1>{{ member.full_name }}</h1><p>{{ member.email }} · {{ project.name }}</p></div><span class="role-pill">{% if membership.role == 'Owner' %}Project Leader{% else %}Member{% endif %}</span></section>
+  <div class="detail-stats"><div class="card detail-stat"><span>Tasks Assigned</span><strong>{{ assigned_count }}</strong></div><div class="card detail-stat"><span>Tasks Completed</span><strong style="color:var(--green);">{{ completed_count }}</strong></div><div class="card detail-stat"><span>Contributions</span><strong>{{ contribution_count }}</strong></div><div class="card detail-stat"><span>Completion</span><strong>{{ completion_rate }}%</strong></div></div>
+  <div class="member-columns"><section class="card member-panel"><h2>Task History</h2>{% for task in tasks %}<div class="history-row"><span>{{ task.title }}<small>Due {% if task.due_date %}{{ task.due_date|date:"M j" }}{% else %}not set{% endif %} · {{ task.progress }}%</small></span><span class="badge badge-{{ task.status|slugify }}">{{ task.status }}</span></div>{% empty %}<p class="page-subtitle">No tasks assigned.</p>{% endfor %}</section><section class="card member-panel"><h2>Recent Contribution Log</h2>{% for contribution in contributions %}<div class="history-row"><span>{{ contribution.task.title }}<small>{{ contribution.description }}</small></span><span>{% if contribution.hours_spent %}{{ contribution.hours_spent }}h{% endif %}</span></div>{% empty %}<p class="page-subtitle">No contributions recorded.</p>{% endfor %}</section></div>
+{% include "core/_app_shell_end.html" %}
+{% endblock %}

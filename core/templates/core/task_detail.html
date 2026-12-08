@@ -1,0 +1,150 @@
+{% extends "core/base.html" %}
+{% block title %}{{ task.title }} — G.A.C.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+  .detail-head h1 { font-size: 20px; margin: 0 0 6px; }
+  .detail-meta-row { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-soft); }
+
+  .detail-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
+  .panel { padding: 16px; }
+  .panel h2 { font-size: 13px; margin: 0 0 13px; }
+  .panel + .panel { margin-top: 12px; }
+
+  .task-description { font-size: 14px; color: var(--ink-soft); line-height: 1.6; margin: 0; }
+
+  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .label { color: var(--ink-soft); }
+
+  .contribution-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .contribution-item:last-child { border-bottom: none; }
+  .contribution-item .contrib-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+  .contribution-item .contrib-meta { font-size: 11px; color: var(--ink-soft); font-weight: 400; }
+  .contribution-item .contrib-text { font-size: 13px; color: var(--ink-soft); line-height: 1.5; margin: 0 0 4px 36px; }
+  .contribution-item .contrib-hours { font-size: 11px; color: var(--blue); margin-left: 36px; font-weight: 600; }
+
+  .progress-slider-row { display: flex; align-items: center; gap: 12px; }
+  .progress-slider-row input[type=range] { flex: 1; }
+  .progress-value { font-size: 13px; font-weight: 700; width: 40px; text-align: right; }
+  .quick-status-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  @media(max-width:850px){.detail-grid{grid-template-columns:1fr}.detail-head{flex-direction:column;gap:12px}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% include "core/_app_shell_start.html" with active_page="projects" %}
+
+      <div class="breadcrumb">
+        <a href="{% url 'projects' %}">Projects</a> /
+        <a href="{% url 'task_board' project.id %}">{{ project.name }}</a> /
+        {{ task.title }}
+      </div>
+
+      <div class="detail-head">
+        <div>
+          <h1>{{ task.title }}</h1>
+          <div class="detail-meta-row">
+            <span class="badge badge-{{ task.priority|lower }}">{{ task.priority }} priority</span>
+            {% if task.risk_label %}<span class="badge badge-high" title="Estimated from current progress and due date">At Risk</span>{% endif %}
+            <span>&middot;</span>
+            <span>{{ task.status }}</span>
+            {% if task.due_date %}<span>&middot;</span><span>Due {{ task.due_date|date:"M j, Y" }}</span>{% endif %}
+          </div>
+        </div>
+        <a href="{% url 'task_board' project.id %}" class="btn btn-outline btn-sm"><span class="icon" id="icon-back"></span> Back to Board</a>
+      </div>
+
+      <div class="detail-grid">
+        <div>
+          <div class="card panel">
+            <h2>Description</h2>
+            <p class="task-description">{{ task.description|default:"No description provided." }}</p>
+          </div>
+
+          <div class="card panel">
+            <h2>Update Progress</h2>
+            {% if progress_form.errors %}
+              <div class="alert alert-error" style="display:block;">Please check the values and try again.</div>
+            {% endif %}
+            <form method="post">
+              {% csrf_token %}
+              <div class="field">
+                <label for="{{ progress_form.status.id_for_label }}">Status</label>
+                {{ progress_form.status }}
+              </div>
+              <div class="field">
+                <label for="{{ progress_form.progress.id_for_label }}">Progress: <span class="progress-value" id="progress-readout">{{ task.progress }}%</span></label>
+                <div class="progress-slider-row">
+                  <input type="range" id="progress-slider" min="0" max="100" value="{{ task.progress }}" oninput="document.getElementById('progress-readout').textContent = this.value + '%'; document.getElementById('id_progress').value = this.value;">
+                </div>
+                {{ progress_form.progress }}
+              </div>
+              <div class="quick-status-actions">
+                {% if task.status != 'In Progress' %}<button type="submit" class="btn btn-outline" name="quick_status" value="In Progress">Move to In Progress</button>{% endif %}
+                {% if task.status != 'Completed' %}<button type="submit" class="btn btn-primary" name="quick_status" value="Completed">Mark Done</button>{% endif %}
+                <button type="submit" class="btn btn-primary" name="update_progress_submit" value="1">Save Progress</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card panel">
+            <h2>Record Contribution</h2>
+            {% if contribution_form.errors %}
+              <div class="alert alert-error" style="display:block;">Please fill in a description.</div>
+            {% endif %}
+            <form method="post">
+              {% csrf_token %}
+              <div class="field">
+                <label for="{{ contribution_form.description.id_for_label }}">What did you work on?</label>
+                {{ contribution_form.description }}
+              </div>
+              <div class="field">
+                <label for="{{ contribution_form.hours_spent.id_for_label }}">Hours Spent (optional)</label>
+                {{ contribution_form.hours_spent }}
+              </div>
+              <button type="submit" class="btn btn-primary" name="record_contribution_submit" value="1">Log Contribution</button>
+            </form>
+          </div>
+        </div>
+
+        <div>
+          <div class="card panel">
+            <h2>Details</h2>
+            <div class="info-row"><span class="label">Assigned to</span><span>{% if task.assigned_to %}{{ task.assigned_to.full_name }}{% else %}Unassigned{% endif %}</span></div>
+            <div class="info-row"><span class="label">Priority</span><span>{{ task.priority }}</span></div>
+            <div class="info-row"><span class="label">Status</span><span>{{ task.status }}</span></div>
+            <div class="info-row"><span class="label">Progress</span><span>{{ task.progress }}%</span></div>
+            <div class="info-row"><span class="label">Due date</span><span>{% if task.due_date %}{{ task.due_date|date:"M j, Y" }}{% else %}No due date{% endif %}</span></div>
+            <div class="progress-bar" style="margin-top:12px;"><div class="progress-bar-fill" style="width:{{ task.progress }}%;"></div></div>
+          </div>
+
+          <div class="card panel">
+            <h2>Contributions</h2>
+            {% for c in contributions %}
+              <div class="contribution-item">
+                <div class="contrib-head">
+                  <div class="avatar" style="width:24px;height:24px;font-size:10px;">{{ c.user.initials }}</div>
+                  {{ c.user.full_name }}
+                  <span class="contrib-meta">&middot; {{ c.created_at|timesince }} ago</span>
+                </div>
+                <p class="contrib-text">{{ c.description }}</p>
+                {% if c.hours_spent %}<div class="contrib-hours">{{ c.hours_spent }}h logged</div>{% endif %}
+              </div>
+            {% empty %}
+              <div class="empty-state">No contributions logged yet.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+{% include "core/_app_shell_end.html" %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('icon-back').innerHTML = Icons.arrowLeft();
+  document.getElementById('id_progress').style.display = 'none';
+</script>
+{% endblock %}

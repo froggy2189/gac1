@@ -1,0 +1,78 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Sign Up — G.A.C.{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-wrap { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .auth-logo { display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .auth-card { width: 100%; max-width: 460px; padding: 32px; }
+  .auth-card h1 { font-size: 20px; margin: 0 0 4px; }
+  .auth-card .sub { color: var(--ink-soft); font-size: 13px; margin: 0 0 24px; }
+  .auth-footer-link { text-align: center; font-size: 13px; color: var(--ink-soft); margin-top: 18px; }
+  .name-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  .name-grid .field:first-child { grid-column:1/-1; }
+  .password-hint { margin:-8px 0 12px; color:var(--ink-soft); font-size:12px; line-height:1.5; }
+  @media (max-width:480px) { .auth-card { padding:24px; } .name-grid { grid-template-columns:1fr; } .name-grid .field:first-child { grid-column:auto; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-logo"><img src="{% static 'core/assets/logo-large.png' %}" alt="G.A.C." class="logo-img" style="width:120px;height:auto;"></div>
+  <div class="card auth-card">
+    <h1>Create Account</h1>
+    <p class="sub">Coordinate tools and keep grades on track.</p>
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-error" style="display:block;">{{ form.non_field_errors.0 }}</div>
+    {% endif %}
+    {% for field in form %}
+      {% if field.errors %}
+        <div class="alert alert-error" style="display:block;">{{ field.label }}: {{ field.errors.0 }}</div>
+      {% endif %}
+    {% endfor %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="name-grid">
+        <div class="field">
+          <label for="{{ form.first_name.id_for_label }}">First Name</label>
+          {{ form.first_name }}
+        </div>
+        <div class="field">
+          <label for="{{ form.middle_name.id_for_label }}">Middle Name <span style="font-weight:400;color:var(--ink-soft);">(optional)</span></label>
+          {{ form.middle_name }}
+        </div>
+        <div class="field">
+          <label for="{{ form.last_name.id_for_label }}">Last Name</label>
+          {{ form.last_name }}
+        </div>
+      </div>
+      <div class="field">
+        <label for="{{ form.email.id_for_label }}">School Email Address</label>
+        {{ form.email }}
+      </div>
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+      </div>
+      <p class="password-hint">Use at least 12 characters with letters and numbers. A unique password with a mix of upper/lowercase letters and symbols is stronger.</p>
+      <div class="field">
+        <label for="{{ form.confirm_password.id_for_label }}">Confirm Password</label>
+        {{ form.confirm_password }}
+      </div>
+      <div class="field">
+        <label class="field-checkbox">
+          <input type="checkbox" required>
+          I agree to the Code of Honor and Terms of Use.
+        </label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Sign Up</button>
+    </form>
+
+    <p class="auth-footer-link">Already have an account? <a href="{% url 'login' %}">Login</a></p>
+  </div>
+</div>
+{% endblock %}
+

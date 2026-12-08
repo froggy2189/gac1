@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block title %}Group Activity — G.A.C.{% endblock %}
+{% block extra_css %}
+<style>
+  .page-head { margin-bottom:18px; }
+  .activity-list { max-width:900px; }
+  .activity-date { color:var(--ink-soft);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px; }
+  .activity-date:first-child { margin-top:0; }
+  .activity-item { display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border);background:#fff; }
+  .activity-item:first-of-type { border-radius:8px 8px 0 0; }.activity-item:last-child { border-bottom:0;border-radius:0 0 8px 8px; }
+  .activity-copy { flex:1;font-size:12px; }.activity-copy strong { font-weight:700; }.activity-project { display:inline-block;margin-top:3px;color:var(--blue);font-size:10px; }
+  .activity-time { white-space:nowrap;color:var(--ink-soft);font-size:10px; }
+</style>
+{% endblock %}
+{% block content %}
+{% include "core/_app_shell_start.html" with active_page="activity" %}
+  <div class="page-head"><h1 class="page-title">Group Activity</h1><p class="page-subtitle">Recent updates and milestones from your projects.</p></div>
+  <div class="activity-list card">
+    {% for entry in entries %}<div class="activity-item"><span class="avatar">{{ entry.user.initials }}</span><div class="activity-copy"><div><strong>{{ entry.user.full_name }}</strong> {{ entry.action }} {{ entry.target }}</div><a class="activity-project" href="{% url 'task_board' entry.project_id %}">{{ entry.project.name }}</a></div><time class="activity-time">{{ entry.created_at|timesince }} ago</time></div>
+    {% empty %}<div class="empty-state">No activity yet.</div>{% endfor %}
+  </div>
+{% include "core/_app_shell_end.html" %}
+{% endblock %}

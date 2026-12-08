@@ -1,0 +1,28 @@
+{% load static %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <img src="{% static 'core/assets/logo-small.png' %}" alt="G.A.C." class="logo-img" style="width:38px;height:auto;">
+      G.A.C.
+    </div>
+    <nav class="sidebar-nav">
+      <a href="{% url 'dashboard' %}" class="{% if active_page == 'dashboard' %}active{% endif %}"><span class="icon" id="nav-icon-home"></span> Home</a>
+      <a href="{% url 'projects' %}" class="{% if active_page == 'projects' %}active{% endif %}"><span class="icon" id="nav-icon-projects"></span> Projects</a>
+      <a href="{% url 'all_tasks' %}" class="{% if active_page == 'tasks' %}active{% endif %}"><span class="icon" id="nav-icon-tasks"></span> Tasks</a>
+      <a href="{% url 'activity' %}" class="{% if active_page == 'activity' %}active{% endif %}"><span class="icon" id="nav-icon-activity"></span> Activity</a>
+      <a href="{% url 'reports' %}" class="{% if active_page == 'reports' %}active{% endif %}"><span class="icon" id="nav-icon-reports"></span> Reports</a>
+      <a href="{% url 'profile' %}" class="{% if active_page == 'profile' %}active{% endif %}"><span class="icon" id="nav-icon-profile"></span> Profile</a>
+    </nav>
+  </aside>
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-user">
+        <div class="avatar">{{ user.initials }}</div>
+        <div class="topbar-user-info"><span>{{ user.full_name }}</span><small>Student Contributor</small></div>
+        <form method="post" action="{% url 'logout' %}" style="display:inline;margin:0;">
+          {% csrf_token %}
+          <button type="submit" style="background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:13px;font-family:inherit;">Logout</button>
+        </form>
+      </div>
+    </header>
+    <main class="content">
