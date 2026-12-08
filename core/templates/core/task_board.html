@@ -57,9 +57,7 @@
             {% csrf_token %}<button class="btn btn-outline" type="submit">Mark Project Done</button>
           </form>
           {% endif %}
-          {% if current_membership.role == 'Owner' %}
-            <span class="task-due">Transfer leadership before leaving.</span>
-          {% else %}
+          {% if current_membership.role != 'Owner' %}
             <form method="post" action="{% url 'leave_project' project.id %}" onsubmit="return confirm('Leave this project? You will lose access until you rejoin.')">
               {% csrf_token %}<button class="btn btn-outline" type="submit">Leave Project</button>
             </form>
